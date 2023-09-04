@@ -259,7 +259,6 @@ Result = PollResponse{Id:01H9FS8D6RAPE9V547N3PMSBB7, ProcessAtTimeUsed:2023-09-0
 Result = PollResponse{Id:01H9FS8D6RGWF2SRWK1Y4D6P21, ProcessAtTimeUsed:2023-09-04T09:44:23Z, RecordPartitionTime:2023-09-04T09:44:23Z}  count = 906001  time = 401 Total = 4203066 FetchJobError = <nil> UpdateError = <nil>
 
 ```
-<img width="1734" alt="Screenshot 2023-09-04 at 5 49 15 PM" src="https://github.com/devlibx/gox-base/assets/82136529/5b2ee1f3-d932-41aa-9779-16725974021e">
 
 
 ## Contributing
