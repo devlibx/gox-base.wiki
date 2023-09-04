@@ -110,6 +110,11 @@ CREATE TABLE `jobs_data`
 The `Queue` interface provides the following methods for queue management:
 
 - `Schedule(ctx context.Context, req ScheduleRequest) (*ScheduleResponse, error)`: Schedule a job for future execution.
+  - Allows user to set 4 udf (string_udf_1, string_udf_2, int_udf_1, int_udf_2) for the job
+  - If needed user can create index on these to lookup
+  - Allows user to set job data in `properties`
+  - Each job is scheduled with a column `retry_group`, which can be used to get all retried jobs
+
 - `Poll(ctx context.Context, req PollRequest) (*PollResponse, error)`: Retrieve and execute a job immediately.
 - `FetchJobDetails(ctx context.Context, req JobDetailsRequest) (*JobDetailsResponse, error)`: Get detailed information about a specific job.
 - `MarkJobFailedAndScheduleRetry(ctx context.Context, req MarkJobFailedWithRetryRequest) (*MarkJobFailedWithRetryResponse, error)`: Mark a job as failed and schedule it for retry.
