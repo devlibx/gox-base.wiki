@@ -120,35 +120,89 @@ The `Queue` interface provides the following methods for queue management:
 Here are some examples of how to use the MySQL Backed Queue Interface in your Go application:
 
 ```go
-// Schedule a job
-scheduleRequest := ScheduleRequest{
-    // Provide job details here
-}
-response, err := queue.Schedule(ctx, scheduleRequest)
+var globalTenant = 1
+var globalJobType = 2
 
-// Poll and execute a job immediately
-pollRequest := PollRequest{
-    // Specify polling parameters here
-}
-response, err := queue.Poll(ctx, pollRequest)
+// Setup a store backend - same store backend can be used in one or more queues
+storeBackend, err := mysqlQueue.NewMySqlBackedStore(queue.MySqlBackedStoreBackendConfig{
+		Host:              os.Getenv("DB_URL"),
+		User:              os.Getenv("DB_USER"),
+		Password:          os.Getenv("DB_PASS"),
+		Database:          os.Getenv("DB_NAME"),
+		Port:              3306,
+		MaxOpenConnection: 100,
+		MaxIdleConnection: 100,
+		ConnMaxLifetime:   60,
+		Properties:        gox.StringObjectMap{},
+	}, true)
 
-// Fetch job details
-jobDetailsRequest := JobDetailsRequest{
-    // Provide job ID here
-}
-details, err := queue.FetchJobDetails(ctx, jobDetailsRequest)
+// Create a queue 
+appQueue, err := mysqlQueue.NewQueue(
+		crossFunction,
+		storeBackend,
+		queue.MySqlBackedQueueConfig{
+			Tenant:                     globalTenant,
+			UsePreparedStatement:       true,
+			UseMinQueryToPickLatestRow: true,
+		},
+		nil,
+		queue.NewUdfAndTableNameQueryRewriter("jobs"),
+	)
 
-// Mark a job as failed and schedule for retry
-retryRequest := MarkJobFailedWithRetryRequest{
-    // Specify job ID and retry parameters here
-}
-response, err := queue.MarkJobFailedAndScheduleRetry(ctx, retryRequest)
+// Schedule a job for tenant=globalTenant and with jobType=globalJobType
+// "At" is when you want to schedule the job - in this example we schedule job for now
+// "RemainingExecution" - how many time it will be retry if failed (total = 1 + RemainingExecution execution will happen in case of error)
+ctx, cancelContext := context.WithTimeout(context.Background(), 1*time.Second)
+		if rs, err := appQueue.Schedule(ctx, queue.ScheduleRequest{
+			Tenant:             globalTenant,
+			JobType:            globalJobType,
+			At:                 now,
+			RemainingExecution: 3,
+			Properties:         map[string]interface{}{"info": fmt.Sprintf("%d", counter)},
+		}); 
 
-// Mark a job as completed
-completedRequest := MarkJobCompletedRequest{
-    // Specify job ID here
+// Poll for job which can be executed
+ctx, cancelContext := context.WithTimeout(context.Background(), 1*time.Second)
+if rs, err := appQueue.Poll(ctx, 
+                            queue.PollRequest{
+                                Tenant:  globalTenant,
+             			JobType: globalJobType,
+		             }
+                           ); 
+// VIMP - if we don't have jobs to run now we will get error. So you should wait before polling again
+if err != nil {
+     var e *queue.PollResponseError
+     if errors.As(err, &e) {	
+        time.Sleep(e.WaitForDurationBeforeTrying)
+	continue
+     } else {
+       // Some unknown error
+     }
 }
-response, err := queue.MarkJobCompleted(ctx, completedRequest)
+
+
+// Fetch details of job 
+fetchJobResponse, fetchJobErr := appQueue.FetchJobDetails(context.Background(), queue.JobDetailsRequest{Id: rs.Id})
+
+// If you are Ok then mark the job completed
+_, err := appQueue.MarkJobCompleted(context.Background(), queue.MarkJobCompletedRequest{Id: rs.Id})
+
+// If something goes wrong mark it failed and also schedule for retry
+resp, err := appQueue.MarkJobFailedAndScheduleRetry(
+       context.Background(), 
+       queue.MarkJobFailedWithRetryRequest{
+           Id: rs.Id,
+           ScheduleRetryAt: fetchJobResponse.At.Add(time.Hour),
+      },
+);
+if err != nil {
+  if rest.Done {
+     // Job is marked failed and new job is scheduled for retry
+     // resp.RetryJobId is the job id of new job
+  } else {
+     // No new retry allowed - all retry done
+  }
+}
 ```
 
 ## Contributing
