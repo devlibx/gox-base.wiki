@@ -119,6 +119,10 @@ The `Queue` interface provides the following methods for queue management:
 
 Here are some examples of how to use the MySQL Backed Queue Interface in your Go application:
 
+``` shell
+A full working code is in this sample file => queue/example/perf/perf.go
+```
+
 ```go
 var globalTenant = 1
 var globalJobType = 2
