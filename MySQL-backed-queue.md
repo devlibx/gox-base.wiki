@@ -209,6 +209,48 @@ if err != nil {
 }
 ```
 
+## Performance
+Given below are some perfromance numbers for the perf tests done (code = queue/example/perf/perf.go).
+1. We schedule jobs as fast as possible. 50% jobs are schedule for now so that they can be picked asap. 
+2. 25% are scheduled for next N hrs to so that we can simulate lot of jobs in the database
+3. 25% are scheduled for next -N hrs to so that we can simulate lot of jobs in the database
+4. We also schedule 20-30% jobs for 2 more tenants and 2 more job types to make sure we are able to work with more tenants
+
+Some perf logs showing 9.5M jobs scheduled. 
+* ~0.9M jobs read for <tenant, job type = 1, 2>.
+* 48K time we did not have jobs to process currently.
+* Each log line is printed after 100 successful poll for current time jobs (100-200 RPS jobs are proceeding)
+  - This includes posting jobs from 50 thread, reading jobs from 50 threads. Marking 20-30% jobs as failed and setting retries.
+```
+metrics: 09:44:20.421771 counter write
+metrics: 09:44:20.421789   count:         9456017
+metrics: 09:44:20.421795 counter read
+metrics: 09:44:20.421803   count:          905276
+metrics: 09:44:20.421805 counter read_error
+metrics: 09:44:20.421811   count:               0
+metrics: 09:44:20.421817 counter read_no_record
+metrics: 09:44:20.421823   count:               0
+metrics: 09:44:20.421827 counter mark_job_completed_error
+metrics: 09:44:20.421829   count:               0
+metrics: 09:44:20.421832 counter mark_job_failed_error
+metrics: 09:44:20.421836   count:               0
+metrics: 09:44:20.421842 counter write_error
+metrics: 09:44:20.421848   count:               0
+metrics: 09:44:20.421854 counter read_wait
+metrics: 09:44:20.421859   count:           48652
+metrics: 09:44:20.421865 counter fetch_job_error
+metrics: 09:44:20.421868   count:               0
+Result = PollResponse{Id:01H9FS8A9048END2QMPS6ZYC46, ProcessAtTimeUsed:2023-09-04T09:44:20Z, RecordPartitionTime:2023-09-04T09:44:20Z}  count = 905302  time = 383 Total = 4200168 FetchJobError = <nil> UpdateError = <nil>
+Result = PollResponse{Id:01H9FS8A90G0VGABFHERYVV9BK, ProcessAtTimeUsed:2023-09-04T09:44:20Z, RecordPartitionTime:2023-09-04T09:44:20Z}  count = 905439  time = 484 Total = 4200652 FetchJobError = <nil> UpdateError = <nil>
+Result = PollResponse{Id:01H9FS8B88ZHH90J5J1VCPDR14, ProcessAtTimeUsed:2023-09-04T09:44:21Z, RecordPartitionTime:2023-09-04T09:44:21Z}  count = 905502  time = 230 Total = 4200883 FetchJobError = <nil> UpdateError = <nil>
+Result = PollResponse{Id:01H9FS8B8808KY0977Q6D3TWB4, ProcessAtTimeUsed:2023-09-04T09:44:21Z, RecordPartitionTime:2023-09-04T09:44:21Z}  count = 905627  time = 830 Total = 4201713 FetchJobError = <nil> UpdateError = <nil>
+Result = PollResponse{Id:01H9FS8C7GB4BP0RVBSP0E5GKH, ProcessAtTimeUsed:2023-09-04T09:44:22Z, RecordPartitionTime:2023-09-04T09:44:22Z}  count = 905721  time = 189 Total = 4201902 FetchJobError = <nil> UpdateError = <nil>
+Result = PollResponse{Id:01H9FS8C7G7Q87W0ARYZZMWD6A, ProcessAtTimeUsed:2023-09-04T09:44:22Z, RecordPartitionTime:2023-09-04T09:44:22Z}  count = 905800  time = 360 Total = 4202262 FetchJobError = <nil> UpdateError = <nil>
+Result = PollResponse{Id:01H9FS8D6RAPE9V547N3PMSBB7, ProcessAtTimeUsed:2023-09-04T09:44:23Z, RecordPartitionTime:2023-09-04T09:44:23Z}  count = 905903  time = 403 Total = 4202665 FetchJobError = <nil> UpdateError = <nil>
+Result = PollResponse{Id:01H9FS8D6RGWF2SRWK1Y4D6P21, ProcessAtTimeUsed:2023-09-04T09:44:23Z, RecordPartitionTime:2023-09-04T09:44:23Z}  count = 906001  time = 401 Total = 4203066 FetchJobError = <nil> UpdateError = <nil>
+
+```
+
 ## Contributing
 
 Contributions to the MySQL Backed Queue Interface are welcome. If you find any issues or have suggestions for improvements, please open an issue or submit a pull request on our GitHub repository.
