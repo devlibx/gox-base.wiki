@@ -224,6 +224,20 @@ Given below are some perfromance numbers for the perf tests done (code = queue/e
 HW:
 1. db.r5.large DB
 2. One m5.large to run the client application to generate this load
+3. Cost = ~7-8$ Per day (with ~300-400GB data). Given below are the no of jobs in this DB.
+```
+SELECT TABLE_NAME, PARTITION_NAME, TABLE_ROWS FROM information_schema.PARTITIONS WHERE TABLE_NAME = 'jobs';
++------------+----------------+------------+
+| TABLE_NAME | PARTITION_NAME | TABLE_ROWS |
++------------+----------------+------------+
+| jobs       | p202309_week1  |   45399399 |
+| jobs       | p202309_week2  |  788255657 |
+| jobs       | p202309_week3  |   12121235 |
+| jobs       | p202309_week4  |   11780876 |
+| jobs       | p202310_week1  |   12441774 |
+| jobs       | p202310_week2  |    7147026 |
++------------+----------------+------------+
+```
 
 Some perf logs showing 9.5M jobs scheduled. 
 * ~0.9M jobs read for <tenant, job type = 1, 2>.
